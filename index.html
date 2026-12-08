@@ -51,7 +51,7 @@
     <div class="right"><h2>Advancements (<span id="ua">0</span>/<span id="ta">0</span>)</h2><div id="advs"></div></div>
   </div>
 <script>
-const KEY = "rhhs_v3";
+const KEY = "rhhs_v4";
 let s = { pts: 0, earned: 0, clicks: 0, gold: 0, cpc: 1 };
 const items = [
   ["✏️ Spirit Pencil", "+1/click", 15, "c", 1], ["🗄️ Hallway Locker", "+1/sec", 25, "a", 1],
@@ -83,7 +83,9 @@ function drawShop() {
       b.onclick = () => { if (Math.floor(s.pts) >= x.c) { s.pts -= x.c; x.q++; x.c = Math.ceil(x.b * Math.pow(1.16, x.q)); if (x.t === "c") s.cpc += x.v; update(); save(); } };
       b.innerHTML = `<div><b>${x.n}</b><div style="font-size:0.75rem;color:#444">${x.d}</div></div><div style="text-align:right"><b style="color:#145a32" id="c${i}">${x.c.toLocaleString()}</b><div style="font-weight:bold" id="q${i}">${x.q}</div></div>`;
       el.appendChild(b);
-    } else if (!myst) { myst = true; el.innerHTML += `<div class="item mystery"><div><b>❓ Mystery</b><div style="font-size:0.75rem">Earn ${x.b.toLocaleString()} pts</div></div><div>Locked</div></div>`; }
+    } else if (!myst) {
+      myst = true; el.innerHTML += `<div class="item mystery"><div><b>❓ Mystery</b><div style="font-size:0.75rem">Earn ${x.b.toLocaleString()} pts</div></div><div>Locked</div></div>`;
+    }
   });
   document.getElementById("ub").textContent = rev; document.getElementById("tb").textContent = items.length;
 }
@@ -102,3 +104,4 @@ setInterval(save, 5000); load(); drawShop(); drawAdvs(); update();
 </script>
 </body>
 </html>
+
