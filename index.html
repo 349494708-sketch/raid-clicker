@@ -25,7 +25,7 @@
   .mid, .right { background: #fff; color: #0b3d1e; border-radius: 12px; padding: 15px; max-height: 75vh; overflow-y: auto; flex: 1.2; min-width: 280px; }
   h2 { border-bottom: 2px solid #0b3d1e; padding-bottom: 6px; margin-bottom: 10px; font-size: 1.15rem; }
   .item { width: 100%; background: #f4f6f6; border: 2px solid #145a32; border-radius: 8px; padding: 8px 12px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; cursor: pointer; text-align: left; }
-  .item:disabled { opacity: 0.45; cursor: not-allowed; }
+  .item.locked { opacity: 0.45; cursor: not-allowed; }
   .item.mystery { border-style: dashed; border-color: #7f8c8d; background: #eaeded; opacity: 0.65; cursor: default; }
   .adv { border: 2px solid #bdc3c7; background: #ecf0f1; border-radius: 8px; padding: 8px; margin-bottom: 8px; display: flex; align-items: center; gap: 10px; opacity: 0.55; }
   .adv.unlocked { border-color: #d4ac0d; background: #fef9e7; opacity: 1; }
@@ -51,7 +51,7 @@
     <div class="right"><h2>Advancements (<span id="ua">0</span>/<span id="ta">0</span>)</h2><div id="advs"></div></div>
   </div>
 <script>
-const KEY = "rhhs_v1";
+const KEY = "rhhs_v2";
 let s = { pts: 0, earned: 0, clicks: 0, gold: 0, cpc: 1 };
 const items = [
   { n: "✏️ Spirit Pencil", d: "+1/click", b: 15, c: 15, q: 0, t: "c", v: 1, seen: false },
@@ -81,16 +81,21 @@ const advs = [
   { i: "🔔", t: "Dare to Learn", d: "Build Heritage Tower", ok: false, f: () => items[11].q >= 1 },
   { i: "🍀", t: "Lucky Raider", d: "Catch Golden Raider", ok: false, f: () => s.gold >= 1 }
 ];
-function update() { document.getElementById("pts").textContent = Math.floor(s.pts).toLocaleString(); document.getElementById("rps").textContent = rps().toLocaleString(); document.getElementById("cpc").textContent = s.cpc.toLocaleString(); let u = false; items.forEach(x => { if (!x.seen && (s.pts >= x.b || s.earned >= x.b)) { x.seen = true; u = true; toast("🔓 Unlocked: " + x.n); } }); if (u) drawShop(); items.forEach((x, i) => { const b = document.getElementById("b"+i); if (b) { const canBuy = Math.floor(s.pts) >= x.c; if (b.disabled !== !canBuy) b.disabled = !canBuy; document.getElementById("c"+i).textContent = x.c.toLocaleString(); document.getElementById("q"+i).textContent = x.q; } }); let ac = false; advs.forEach(a => { if (!a.ok && a.f()) { a.ok = true; ac = true; toast("🏆 " + a.t); } }); if (ac) { drawAdvs(); save(); } }
-document.getElementById("btn-click").onpointerdown = e => { s.pts += s.cpc; s.earned += s.cpc; s.clicks++; const r = document.createElement("div"); r.className = "ring"; document.getElementById("stage").appendChild(r); setTimeout(() => r.remove(), 400); const p = document.createElement("div"); p.className = "pop"; p.textContent = "+" + s.cpc.toLocaleString(); p.style.left = (e.clientX || 150) + "px"; p.style.top = (e.clientY || 200) + "px"; document.body.appendChild(p); setTimeout(() => p.remove(), 700); update(); };
+const rps = () => items.reduce((a, b) => b.t === "a" ? a + b.q * b.v : a, 0);
+let tt;
+const toast = m => { const e = document.getElementById("toast"); e.textContent = m; e.classList.add("show"); clearTimeout(tt); tt = setTimeout(() => e.classList.remove("show"), 3000); };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ s, q: items.map(x => x.q), seen: items.map(x => x.seen), a: advs.map(x => x.ok) })); document.getElementById("save-info").textContent = "Saved: " + new Date().toLocaleTimeString(); } catch(e){} };
+const load = () => { try { const d = JSON.parse(localStorage.getItem(KEY) || "null"); if (!d) return; s = d.s; items.forEach((x, i) => { x.q = d.q[i] || 0; x.c = Math.ceil(x.b * Math.pow(1.16, x.q)); x.seen = d.seen[i] || x.q > 0; }); advs.forEach((x, i) => x.ok = !!d.a[i]); } catch(e){} };
+function drawAdvs() { const el = document.getElementById("advs"); el.innerHTML = ""; advs.forEach(a => { el.innerHTML += `<div class="adv ${a.ok?'unlocked':''}"><span>${a.ok?a.i:'🔒'}</span><div><b>${a.t}</b><div style="font-size:0.75rem;color:#555">${a.d}</div></div></div>`; }); document.getElementById("ua").textContent = advs.filter(a=>a.ok).length; document.getElementById("ta").textContent = advs.length; }
+function drawShop() { const el = document.getElementById("shop"); el.innerHTML = ""; let rev = 0, myst = false; items.forEach((x, i) => { if (x.seen) { rev++; const b = document.createElement("div"); b.className = "item"; b.id = "b"+i; b.onclick = () => { if (Math.floor(s.pts) >= x.c) { s.pts -= x.c; x.q++; x.c = Math.ceil(x.b * Math.pow(1.16, x.q)); if (x.t === "c") s.cpc += x.v; update(); save(); } }; b.innerHTML = `<div><b>${x.n}</b><div style="font-size:0.75rem;color:#444">${x.d}</div></div><div style="text-align:right"><b style="color:#145a32" id="c${i}">${x.c.toLocaleString()}</b><div style="font-weight:bold" id="q${i}">${x.q}</div></div>`; el.appendChild(b); } else if (!myst) { myst = true; el.innerHTML += `<div class="item mystery"><div><b>❓ Mystery</b><div style="font-size:0.75rem">Earn ${x.b.toLocaleString()} pts</div></div><div>Locked</div></div>`; } }); document.getElementById("ub").textContent = rev; document.getElementById("tb").textContent = items.length; }
+function update() { document.getElementById("pts").textContent = Math.floor(s.pts).toLocaleString(); document.getElementById("rps").textContent = rps().toLocaleString(); document.getElementById("cpc").textContent = s.cpc.toLocaleString(); let u = false; items.forEach(x => { if (!x.seen && (s.pts >= x.b || s.earned >= x.b)) { x.seen = true; u = true; toast("🔓 Unlocked: " + x.n); } }); if (u) drawShop(); items.forEach((x, i) => { const b = document.getElementById("b"+i); if (b) { b.classList.toggle("locked", Math.floor(s.pts) < x.c); document.getElementById("c"+i).textContent = x.c.toLocaleString(); document.getElementById("q"+i).textContent = x.q; } }); let ac = false; advs.forEach(a => { if (!a.ok && a.f()) { a.ok = true; ac = true; toast("🏆 " + a.t); } }); if (ac) { drawAdvs(); save(); } }
+document.getElementById("btn-click").onclick = e => { s.pts += s.cpc; s.earned += s.cpc; s.clicks++; const r = document.createElement("div"); r.className = "ring"; document.getElementById("stage").appendChild(r); setTimeout(() => r.remove(), 400); const p = document.createElement("div"); p.className = "pop"; p.textContent = "+" + s.cpc.toLocaleString(); p.style.left = (e.clientX || 150) + "px"; p.style.top = (e.clientY || 200) + "px"; document.body.appendChild(p); setTimeout(() => p.remove(), 700); update(); };
 document.getElementById("btn-reset").onclick = () => { if (confirm("Reset?")) { try { localStorage.removeItem(KEY); } catch(e){} location.reload(); } };
 const g = document.getElementById("golden"); setInterval(() => { g.style.left = Math.random()*(innerWidth-80)+"px"; g.style.top = Math.random()*(innerHeight-80)+"px"; g.style.display = "flex"; setTimeout(() => g.style.display = "none", 7000); }, 150000);
-g.onpointerdown = () => { g.style.display = "none"; s.gold++; const b = Math.max(100, rps()*30 + s.cpc*50); s.pts += b; s.earned += b; toast("⚡ Golden Raider! +" + b.toLocaleString()); update(); save(); };
+g.onclick = () => { g.style.display = "none"; s.gold++; const b = Math.max(100, rps()*30 + s.cpc*50); s.pts += b; s.earned += b; toast("⚡ Golden Raider! +" + b.toLocaleString()); update(); save(); };
 setInterval(() => { const r = rps(); if (r > 0) { s.pts += r/10; s.earned += r/10; update(); } }, 100);
 setInterval(save, 5000);
 load(); drawShop(); drawAdvs(); update();
 </script>
 </body>
 </html>
-
-
